@@ -1,3 +1,14 @@
+
+%define __python /opt/rh/gcc-toolset-9/root/usr/bin/python3
+%{?scl:%{?scl_package:%scl_package binutils}}
+
+Summary: A GNU collection of binary utilities
+Name: %{?scl_prefix}%{?cross}binutils%{?_with_debug:-debug}
+Version: 2.32
+Release: 17%{?dist}
+License: GPLv3+
+URL: https://sourceware.org/binutils
+
 # Binutils SPEC file.  Can be invoked with the following parameters:
 
 # --define "binutils_target arm-linux-gnu" to create arm-linux-gnu-binutils.
@@ -36,9 +47,6 @@
 
 #----End of Configure Options------------------------------------------------
 
-%define __python /opt/rh/gcc-toolset-9/root/usr/bin/python3
-%{?scl:%{?scl_package:%scl_package binutils}}
-
 # Default: Not bootstrapping.
 %bcond_with bootstrap
 # Default: Not debug
@@ -68,13 +76,6 @@
 %endif
 
 #----------------------------------------------------------------------------
-
-Summary: A GNU collection of binary utilities
-Name: %{?scl_prefix}%{?cross}binutils%{?_with_debug:-debug}
-Version: 2.32
-Release: 5%{?dist}
-License: GPLv3+
-URL: https://sourceware.org/binutils
 
 # Note - the Linux Kernel binutils releases are too unstable and contain
 # too many controversial patches so we stick with the official FSF version
@@ -234,6 +235,71 @@ Patch23: binutils-ld-testsuite-fixes.patch
 # Lifetime: Maybe fixed in 2.33.
 Patch24: binutils-gold-8-byte-note-segments.patch
 
+# Purpose:  Add descriptions to the new s390x arch13 instructions
+# Lifetime: 2.33
+Patch25: binutils-s390x-arch13-descriptions.patch
+
+# Purpose:  Stop gold from aborting when input sections with the same name
+#            have different flags.
+# Lifetime: 2.33 (probably)
+Patch26: binutils-gold-mismatched-section-flags.patch
+
+# Purpose:  Remove the builder id comment from bfd-stdint.h.  It causes
+#            conflicts when both the i686 and x86_64 binutils devel rpms
+#            are installed, as the comments makes the file compare as
+#            being different.
+# Lifetime: Permanent.
+Patch27: binutils-no-builder-comment-in-bfd-stdint.patch
+
+# Purpose:  Correct licence strings rejected by PELC review.
+# Lifetime: Permanent.
+Patch28: binutils-PELC-licence-corrections.patch
+
+# Purpose:  Ignore duplicate FDE entries found in some AArch64 libraries.
+# Lifetime: Permanent.
+Patch29: binutils-ignore-duplicate-FDE-entries.patch
+
+# Purpose:  Corrcect a memory corruption when generating relocs for build
+#            notes in the assembler.
+# Lifetime: Fixed in 2.33
+Patch30: binutils-gas-build-note-relocs.patch
+
+# Purpose:  Support the generation of variant ABI functions in AArch64 binaries.
+# Lifetime: Fixed in 2.33
+Patch31: binutils-aarch64-STO_AARCH64_VARIANT_PCS.patch
+
+# Purpose:  Remove a debugging print statement left in the objcopy code.
+# Lifetime: Fixed in 2.33
+Patch32: binutils-remove-DUP-FUNXC-debug-fprintf.patch
+
+# Purpose:  Stop strip from complaining about build notes that do not start
+#            with a version note.
+# Lifetime: Fixed in 2.33
+Patch33: binutils-objcopy-version-note.patch
+
+# Purpose: Add check to libiberty library in order to prevent an integer overflow in the gold linker.
+# Lifetime: Fixed in 2.33
+Patch34: binutils-CVE-2019-14250.patch
+
+# Purpose: Add check to readelf in order to prevent an integer overflow.
+# Lifetime: Fixed in 2.33
+Patch35: binutils-CVE-2019-14444.patch
+
+# Purpose:  Fix a potential seg-fault in the BFD library when parsing
+#            pathalogical debug_info sections.
+# Lifetime: Fixed in 2.34 
+Patch36: binutils-CVE-2019-17451.patch
+
+# Purpose:  Fix a memory exhaustion bug in the BFD library when parsing
+#            corrupt DWARF debug information.
+# Lifetime: Fixed in 2.34 
+Patch37: binutils-CVE-2019-17450.patch
+
+# Purpose: Add a feature to the x86/64 assembler to create
+#           workarounds for the Intel Jcc Erratum.
+# Lifetime: Fixed in 2.34
+Patch38: binutils-x86-JCC-Errata.patch
+
 #----------------------------------------------------------------------------
 
 Provides: bundled(libiberty)
@@ -290,8 +356,10 @@ BuildRequires: findutils
 %if %{with testsuite}
 # relro_test.sh uses dc which is part of the bc rpm, hence its inclusion here.
 BuildRequires: dejagnu, zlib-static, glibc-static, sharutils, bc
+%if "%{build_gold}" == "both"
 # The GOLD testsuite needs a static libc++
 BuildRequires: libstdc++-static
+%endif
 %endif
 
 Conflicts: gcc-c++ < 4.0.0
@@ -381,6 +449,20 @@ using libelf instead of BFD.
 %patch22 -p1
 %patch23 -p1
 %patch24 -p1
+%patch25 -p1
+%patch26 -p1
+%patch27 -p1
+%patch28 -p1
+%patch29 -p1
+%patch30 -p1
+%patch31 -p1
+%patch32 -p1
+%patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1
+%patch37 -p1
+%patch38 -p1
 
 # We cannot run autotools as there is an exact requirement of autoconf-2.59.
 # FIXME - this is no longer true.  Maybe try reinstating autotool use ?
@@ -721,7 +803,7 @@ fi
   /sbin/install-info --info-dir=%{_infodir} %{_infodir}/ld.info.gz
   /sbin/install-info --info-dir=%{_infodir} %{_infodir}/standards.info.gz
 %endif # with docs
-%endif
+%endif # isnative
 
 exit 0
 
@@ -763,7 +845,7 @@ exit 0
     /sbin/install-info --delete --info-dir=%{_infodir} %{_infodir}/ld.info.gz
     /sbin/install-info --quiet --delete --info-dir=%{_infodir} %{_infodir}/standards.info.gz
   fi
-%endif
+%endif # isnative
 
 #----------------------------------------------------------------------------
 
@@ -787,13 +869,13 @@ exit 0
 %{_infodir}/ld.info.*
 %{_infodir}/bfd.info.*
 %{_infodir}/standards.info.*
-%endif
+%endif # with docs
 
 %if %{enable_shared}
 %{_libdir}/lib*.so
 %exclude %{_libdir}/libbfd.so
 %exclude %{_libdir}/libopcodes.so
-%endif
+%endif # enable_shared
 
 %if %{isnative}
 
@@ -816,6 +898,43 @@ exit 0
 
 #----------------------------------------------------------------------------
 %changelog
+* Sun Dec 08 2019 Nick Clifton  <nickc@redhat.com> - 2.32-17
+- Fix a potential seg-fault in the BFD library when parsing pathalogical debug_info sections.  (#1779255)
+- Fix a potential memory exhaustion in the BFD library when parsing corrupt DWARF debug information.
+- Backport H.J.Lu's patch to add a workaround for the JCC Errata to the assembler. (#1779417)
+- Fix potential integer overflow in readelf.  (#1740470)
+- Fix potential integer overflow in GOLD.  (#1739491)
+
+* Tue Aug 06 2019 Nick Clifton  <nickc@redhat.com> - 2.32-15
+- Stop strip from complaining if the first build note is not a version note.  (#1736114)
+
+* Mon Aug 05 2019 Nick Clifton  <nickc@redhat.com> - 2.32-14
+- Remove debugging print statement in objcopy sources.  (#1733868)
+
+* Fri Jul 05 2019 Nick Clifton  <nickc@redhat.com> - 2.32-13
+- Define scl before Name.
+
+* Tue Jul 02 2019 Nick Clifton  <nickc@redhat.com> - 2.32-12
+- Add support for AArch64 function calls that use a variant PCS.
+
+* Mon Jul 01 2019 Nick Clifton  <nickc@redhat.com> - 2.32-11
+- Stop gas from triggering a seg-fault when creating relocs for build notes.  (PR 24748)
+
+* Tue Jun 25 2019 Nick Clifton  <nickc@redhat.com> - 2.32-10
+- Ignore duplicate FDE entries in AArch64 libraries.  (#1709827)
+
+* Tue Jun 25 2019 Nick Clifton  <nickc@redhat.com> - 2.32-9
+- Correct licences rejected by PELC review.
+
+* Mon Jun 24 2019 Nick Clifton  <nickc@redhat.com> - 2.32-8
+- Remove the builder command from bfd-stdint.h.
+
+* Mon Jun 24 2019 Nick Clifton  <nickc@redhat.com> - 2.32-7
+- Stop gold from aborting when it encounters input sections with the same name and different flags.  (#1722715)
+
+* Tue Jun 18 2019 Nick Clifton  <nickc@redhat.com> - 2.32-6
+- Add descriptions to the new s390x arch13 instructions.  (#1690457)
+
 * Wed Jun 12 2019 Nick Clifton  <nickc@redhat.com> - 2.32-5
 - Import patch to fix alignment of note segments created by GOLD.  (#1614908)
 
