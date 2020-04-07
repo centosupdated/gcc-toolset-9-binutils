@@ -5,7 +5,7 @@
 Summary: A GNU collection of binary utilities
 Name: %{?scl_prefix}%{?cross}binutils%{?_with_debug:-debug}
 Version: 2.32
-Release: 15%{?dist}
+Release: 17%{?dist}
 License: GPLv3+
 URL: https://sourceware.org/binutils
 
@@ -277,6 +277,29 @@ Patch32: binutils-remove-DUP-FUNXC-debug-fprintf.patch
 # Lifetime: Fixed in 2.33
 Patch33: binutils-objcopy-version-note.patch
 
+# Purpose: Add check to libiberty library in order to prevent an integer overflow in the gold linker.
+# Lifetime: Fixed in 2.33
+Patch34: binutils-CVE-2019-14250.patch
+
+# Purpose: Add check to readelf in order to prevent an integer overflow.
+# Lifetime: Fixed in 2.33
+Patch35: binutils-CVE-2019-14444.patch
+
+# Purpose:  Fix a potential seg-fault in the BFD library when parsing
+#            pathalogical debug_info sections.
+# Lifetime: Fixed in 2.34
+Patch36: binutils-CVE-2019-17451.patch
+
+# Purpose:  Fix a memory exhaustion bug in the BFD library when parsing
+#            corrupt DWARF debug information.
+# Lifetime: Fixed in 2.34
+Patch37: binutils-CVE-2019-17450.patch
+
+# Purpose: Add a feature to the x86/64 assembler to create
+#           workarounds for the Intel Jcc Erratum.
+# Lifetime: Fixed in 2.34
+Patch38: binutils-x86-JCC-Errata.patch
+
 #----------------------------------------------------------------------------
 
 Provides: bundled(libiberty)
@@ -435,6 +458,11 @@ using libelf instead of BFD.
 %patch31 -p1
 %patch32 -p1
 %patch33 -p1
+%patch34 -p1
+%patch35 -p1
+%patch36 -p1
+%patch37 -p1
+%patch38 -p1
 
 # We cannot run autotools as there is an exact requirement of autoconf-2.59.
 # FIXME - this is no longer true.  Maybe try reinstating autotool use ?
@@ -870,6 +898,19 @@ exit 0
 
 #----------------------------------------------------------------------------
 %changelog
+* Tue Dec 17 2019 Nick Clifton  <nickc@redhat.com> - 2.32-17
+- Import gating tests from RHEL 8.2.0 branch.
+
+* Tue Dec 17 2019 Nick Clifton  <nickc@redhat.com> - 2.32-16
+- NVR change in order to test problems with gating.
+
+* Mon Dec 16 2019 Nick Clifton  <nickc@redhat.com> - 2.32-15.1
+- Fix a potential seg-fault in the BFD library when parsing pathalogical debug_info sections.  (#1779255)
+- Fix a potential memory exhaustion in the BFD library when parsing corrupt DWARF debug information.
+- Backport H.J.Lu's patch to add a workaround for the JCC Errata to the assembler. (#1783958)
+- Fix potential integer overflow in readelf.  (#1740470)
+- Fix potential integer overflow in GOLD.  (#1739491)
+
 * Tue Aug 06 2019 Nick Clifton  <nickc@redhat.com> - 2.32-15
 - Stop strip from complaining if the first build note is not a version note.  (#1736114)
 
